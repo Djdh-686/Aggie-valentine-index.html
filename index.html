@@ -22,15 +22,13 @@ body {
   position: fixed;
   top: -10px;
   color: #ff4d6d;
-  font-size: 16px;
   animation: fall linear infinite;
   pointer-events: none;
+  z-index: 1;
 }
 
 @keyframes fall {
-  to {
-    transform: translateY(110vh);
-  }
+  to { transform: translateY(110vh); }
 }
 
 /* Card */
@@ -46,9 +44,7 @@ body {
   z-index: 2;
 }
 
-h1 {
-  color: #ff2e63;
-}
+h1 { color: #ff2e63; }
 
 img.mainGif {
   width: 200px;
@@ -86,9 +82,14 @@ button {
 
 #final {
   display: none;
+  animation: glow 2s infinite alternate;
 }
 
-/* Floating GIFs */
+#finalGif {
+  transition: opacity 0.3s ease;
+}
+
+/* Floating GIF */
 .floatingGif {
   position: fixed;
   width: 120px;
@@ -102,7 +103,13 @@ button {
   100% { opacity: 0; transform: translateY(-200px); }
 }
 
-/* Screen Shake */
+/* Glow */
+@keyframes glow {
+  from { box-shadow: 0 0 20px rgba(255,46,99,0.4); }
+  to { box-shadow: 0 0 40px rgba(255,46,99,0.8); }
+}
+
+/* Shake */
 @keyframes shake {
   0% { transform: translate(0,0); }
   25% { transform: translate(-5px,5px); }
@@ -111,9 +118,7 @@ button {
   100% { transform: translate(0,0); }
 }
 
-.shake {
-  animation: shake 0.4s;
-}
+.shake { animation: shake 0.4s; }
 </style>
 </head>
 
@@ -134,10 +139,8 @@ button {
 
 <div class="card" id="final">
   <h1>YOU SAID YES 💘</h1>
-  <p>This was destiny.</p>
-
-  <img class="mainGif" src="https://media.giphy.com/media/LYJLrM8VkBmyCKOd1O/giphy.gif">
-
+  <p id="loveMessage"></p>
+  <img id="finalGif" class="mainGif" src="">
   <div id="player"></div>
 </div>
 
@@ -149,20 +152,13 @@ const yesBtn = document.getElementById("yesBtn");
 const question = document.getElementById("question");
 const main = document.getElementById("main");
 const final = document.getElementById("final");
+const finalGif = document.getElementById("finalGif");
+const loveMessage = document.getElementById("loveMessage");
 
 let noCount = 0;
 let yesScale = 1;
 
-const doubtTexts = [
-  "Are you sure?",
-  "Think carefully 😐",
-  "That seems incorrect",
-  "This is getting suspicious",
-  "Press Yes already",
-  "Resistance is futile"
-];
-
-/* Falling Hearts Generator */
+/* Falling Hearts */
 function createHeart() {
   const heart = document.createElement("div");
   heart.classList.add("heart");
@@ -173,7 +169,6 @@ function createHeart() {
   document.body.appendChild(heart);
   setTimeout(() => heart.remove(), 8000);
 }
-
 setInterval(createHeart, 300);
 
 /* Sound */
@@ -204,14 +199,47 @@ function spawnGif(url) {
   setTimeout(() => gif.remove(), 2000);
 }
 
-/* NO button behavior */
+/* Romantic GIF Sequence */
+const romanticGifs = [
+  "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif",
+  "https://media.giphy.com/media/LYJLrM8VkBmyCKOd1O/giphy.gif",
+  "https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif",
+  "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif"
+];
+
+let gifIndex = 0;
+
+function startGifSequence() {
+  finalGif.src = romanticGifs[0];
+  setInterval(() => {
+    gifIndex = (gifIndex + 1) % romanticGifs.length;
+    finalGif.style.opacity = 0;
+    setTimeout(() => {
+      finalGif.src = romanticGifs[gifIndex];
+      finalGif.style.opacity = 1;
+    }, 300);
+  }, 2000);
+}
+
+/* Typing Effect */
+function typeMessage(text, element, speed = 60) {
+  let i = 0;
+  element.innerHTML = "";
+  function typing() {
+    if (i < text.length) {
+      element.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(typing, speed);
+    }
+  }
+  typing();
+}
+
+/* NO behavior */
 noBtn.addEventListener("mouseover", () => {
   noCount++;
   beep(250, 0.08);
   vibrate([50]);
-
-  question.textContent =
-    doubtTexts[Math.min(noCount, doubtTexts.length - 1)];
 
   yesScale += 0.4;
   yesBtn.style.transform = `scale(${yesScale})`;
@@ -232,7 +260,7 @@ noBtn.addEventListener("click", () => {
   vibrate([100, 50, 100]);
 });
 
-/* YES button behavior */
+/* YES behavior */
 yesBtn.addEventListener("click", () => {
   beep(900, 0.2);
   vibrate([200, 100, 200]);
@@ -241,6 +269,14 @@ yesBtn.addEventListener("click", () => {
 
   main.style.display = "none";
   final.style.display = "block";
+
+  startGifSequence();
+
+  typeMessage(
+    "Aggie, you just made my heart choose you every single time ❤️",
+    loveMessage
+  );
+
   playCupid();
 });
 
